@@ -19,6 +19,109 @@ async function connectMap(key, initial, apply, show) {
   const personal=s=>s.wishes.some(w=>!w.demo)||Object.keys(s.covers).length>0;
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const record=()=>localStorage.setItem(meta,JSON.stringify({version,dirty}));
+  const archivePrefix=key+'-backup-';
+  const panel=document.createElement('section');
+  panel.style.cssText='overflow-wrap:anywhere;font-size:14px;line-height:1.5';
+  const historyPanel=document.createElement('details');
+  historyPanel.style.cssText='margin:10px 0;font-size:14px;color:#542461;overflow-wrap:anywhere';
+  document.getElementById('notice').before(panel,historyPanel);
+  function item(tag,text){
+    const node=document.createElement(tag);
+    node.textContent=text;
+    return node;
+  }
+  function button(text,action){
+    const b=item('button',text);
+    b.type='button';
+    b.style.cssText='margin:4px 6px 4px 0;max-width:100%;white-space:normal';
+    b.onclick=action;
+    return b;
+  }
+  function list(state){
+    const ul=document.createElement('ul');
+    ul.style.paddingLeft='20px';
+    for(const w of state.wishes){
+      ul.append(item('li',[w.title,w.date||w.year,w.price!=null?w.price+' ₽':''].filter(Boolean).join(' · ')));
+    }
+    if(!state.wishes.length)ul.append(item('li','Желаний нет'));
+    return ul;
+  }
+  function archives(){
+    const keys=Object.keys(localStorage).filter(k=>k.startsWith(archivePrefix)).sort().reverse();
+    historyPanel.replaceChildren(item('summary','Копии на этом устройстве ('+keys.length+')'));
+    historyPanel.hidden=!keys.length;
+    for(const k of keys){
+      const entry=document.createElement('details');
+      entry.append(item('summary',new Date(Number(k.slice(archivePrefix.length))).toLocaleString('ru-RU')));
+      entry.ontoggle=()=>{
+        if(!entry.open||entry.children.length>1)return;
+        const data=localStorage.getItem(k);
+        if(!data)return;
+        entry.append(list(JSON.parse(data)),button('Скачать копию',()=>{
+          const link=document.createElement('a');
+          link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+          link.download='wish-map-'+k.slice(archivePrefix.length)+'.json';
+          link.click();
+          setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+        }));
+      };
+      historyPanel.append(entry);
+    }
+  }
+  historyPanel.hidden=true;
+  let comparing=false, conflict=false;
+  function choices(){
+    panel.replaceChildren(button('Сравнить карты',compare));
+  }
+  async function compare(){
+    if(comparing)return;
+    comparing=true;
+    panel.replaceChildren(item('p','Проверяем карту в облаке…'));
+    try{
+      const cloud=await request({action:'read'});
+      if(!cloud.state)throw Error('missing');
+      const snapshot=JSON.stringify(initial());
+      const before=localStorage.getItem(meta);
+      panel.replaceChildren(item('strong','На этом устройстве'),list(initial()),
+        item('strong','В облаке'),list(cloud.state),
+        item('p','Если открыть карту из облака, текущая копия останется в этом браузере. Облако не изменится.'),
+        button('Открыть карту из облака',async()=>{
+          if(comparing)return;
+          comparing=true;
+          panel.replaceChildren(item('p','Проверяем изменения…'));
+          try{
+            const fresh=await request({action:'read'});
+            if(!fresh.state||fresh.version!==cloud.version||snapshot!==JSON.stringify(initial())||
+              before!==localStorage.getItem(meta)){
+              choices();
+              show('Карта изменилась. Сравни версии ещё раз.','warning');
+              return;
+            }
+            const archive=archivePrefix+Date.now();
+            localStorage.setItem(archive,snapshot);
+            archives();
+            apply(fresh.state);
+            version=fresh.version;
+            dirty=false;
+            record();
+            uncertain=null;
+            retry=blocked=conflict=false;
+            delay=3000;
+            panel.replaceChildren();
+            show('Открыта карта из облака. Предыдущая версия доступна в копиях на этом устройстве.','saved');
+          }catch(e){failedChoice(e)}
+          finally{comparing=false}
+        }),
+        button('Оставить как есть',choices));
+    }catch(e){failedChoice(e)}
+    finally{comparing=false}
+  }
+  function failedChoice(e){
+    choices();
+    show(e.name==='QuotaExceededError'?'Не хватает места для копии. Освободи место, сохранив данные браузера.':
+      e.message==='401'?'Открой карту заново через ВК.':
+      'Не удалось открыть облачную карту. Сравни версии ещё раз, когда связь восстановится.','warning');
+  }
   function stop(message){
     blocked=true;
     clearTimeout(timer);
@@ -79,7 +182,11 @@ async function connectMap(key, initial, apply, show) {
       show(version?'Всё сохранено':'','saved');
     }catch(e){
       if(blocked)return;
-      if(e.message==='409')stop('На другом устройстве есть изменения. Обе версии сохранены отдельно. Не очищай данные браузера.');
+      if(e.message==='409'){
+        conflict=true;
+        stop('Карты отличаются. Обе версии сохранены отдельно. Синхронизация приостановлена.');
+        choices();
+      }
       else if(e.message==='401')stop('ВК не подтвердил запуск. Изменения остались на этом устройстве. Открой карту заново через ВК.');
       else if(e.message==='413')stop('Карта слишком велика. Изменения остались на устройстве. Уменьши объём фотографий и открой карту заново.');
       else if(e.message==='400'||e.message==='403')stop('Синхронизация приостановлена. Изменения остаются на этом устройстве. Открой карту заново через ВК.');
@@ -92,6 +199,7 @@ async function connectMap(key, initial, apply, show) {
   }
   try{
     if(!params.get('sign'))throw Error('401');
+    archives();
     const last=JSON.parse(localStorage.getItem(meta));
     version=last?.version??null;
     dirty=version?!!last.dirty:personal(initial());
@@ -103,6 +211,7 @@ async function connectMap(key, initial, apply, show) {
     stop(e.message==='401'?'Открой карту заново через ВК.':'Не удалось прочитать данные устройства. Синхронизация приостановлена.');
   }
   return ()=>{
+    if(conflict&&!comparing)choices();
     if(!version&&!personal(initial())&&!running&&!dirty)return;
     dirty=true;
     try{record()}catch{stop('Проверь свободное место на устройстве.');return}
