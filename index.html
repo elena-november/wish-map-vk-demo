@@ -17,7 +17,15 @@ $('pickCover').onclick=()=>$('coverInput').click();$('coverInput').onchange=asyn
 
 $('add').disabled=true;let saved=null;try{saved=JSON.parse(localStorage.getItem(key))}catch(e){}try{let r=await fetch('data.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error();let d=await r.json();if(Array.isArray(d.categories))cats=d.categories;if(!Array.isArray(saved)){wishes=d.wishes.map(w=>({...w,demo:true}));$('notice').textContent='Демонстрационные желания можно удалить.'}}catch(e){$('notice').textContent='Примеры не загрузились. Ты можешь создать собственные желания.'}if(Array.isArray(saved))wishes=saved;
 const status=el('p','','muted');status.hidden=true;status.setAttribute('role','status');$('notice').before(status);
-const feedback=message=>{status.hidden=!message;status.textContent=message};
+status.style.cssText='font-size:14px;line-height:1.4;margin:10px 0';
+let hideStatus;
+const feedback=(message,kind)=>{
+  clearTimeout(hideStatus);
+  status.hidden=!message;
+  status.style.color=kind==='saved'?'#256044':kind==='progress'?'#672779':'#844609';
+  status.textContent=message;
+  if(kind==='saved')hideStatus=setTimeout(()=>{status.hidden=true},4000);
+};
 if(typeof connectMap!=='function'){
   feedback('Синхронизация недоступна. Изменения сохраняются на этом устройстве.');
 }else notifySync=await connectMap(key,()=>({wishes,covers}),state=>{
@@ -25,7 +33,7 @@ if(typeof connectMap!=='function'){
   localStorage.setItem(key,JSON.stringify(state.wishes));
   try{localStorage.setItem(coverKey,JSON.stringify(state.covers))}
   catch(e){if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);throw e}
-  wishes=state.wishes;covers=state.covers;
+  wishes=state.wishes;covers=state.covers;render();
   if(!wishes.some(w=>w.demo))$('notice').textContent='';
 },feedback);
 $('add').disabled=false;render();
