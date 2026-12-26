@@ -4,6 +4,18 @@ async function trackLaunch(key){
  if(!params.has('sign')||!params.has('vk_ts'))return;
  const launch=new URLSearchParams([...params].filter(([k])=>k==='sign'||k.startsWith('vk_'))).toString();
  const el=id=>document.getElementById(id);
+ async function showTeamGift(){
+  const res=await fetch('https://functions.yandexcloud.net/d4ec8o1mr6ntv6fk2poj',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({launch,action:'myGift'}),signal:AbortSignal.timeout(12000),credentials:'omit',redirect:'error'});
+  if(!res.ok)throw Error();
+  const {gift}=await res.json();
+  if(!gift?.active)return;
+  const card=document.createElement('section');
+  card.id='teamGift';card.style.cssText='background:linear-gradient(120deg,#311444,#672b76);border:1px solid #dcb879;border-radius:18px;padding:17px 19px;margin:14px 0;color:#fff3df;font:16px/1.5 system-ui';
+  const heading=document.createElement('strong');heading.style.cssText='display:block;font:23px Georgia;color:#ffe19b;margin-bottom:6px';heading.textContent='Подарок от Елены';
+  card.append(heading,gift.until?'Расширенный доступ по '+gift.until.split('-').reverse().join('.')+' включительно по Москве.':'Бессрочный расширенный доступ.');
+  el('stats').before(card)
+ }
+ showTeamGift().catch(()=>setTimeout(()=>showTeamGift().catch(()=>{}),1800));
  const dialog=el('profileChoice'),manage=el('profileManage'),share=el('profileYes'),skip=el('profileNo'),status=el('profileStatus');
  let revision,choice;
  async function send(fields={}){
