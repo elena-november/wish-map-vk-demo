@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>Моя карта желаний</title><meta name="referrer" content="no-referrer"><script src="./vk-bridge.min.js"></script><script src="./platform.js"></script><script src="./sync.js?v=48d7756af934"></script><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>Моя карта желаний</title><meta name="referrer" content="no-referrer"><script src="./vk-bridge.min.js"></script><script src="./platform.js"></script><script src="./activity.js?v=1"></script><script src="./sync.js?v=48d7756af934"></script><style>
 *{box-sizing:border-box}body{margin:0;background:#faf5ef;color:#493b40;font:16px system-ui,sans-serif}main{max-width:560px;margin:auto;padding:18px 16px 100px}h1,h2{font-family:Georgia,serif;font-weight:normal}h1{font-size:32px;margin:12px 0}h2{font-size:23px}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:14px;padding:12px;color:inherit;background:#f1e3e3;min-height:44px}button:focus-visible{outline:2px solid #996d52} .hero{background:#fffaf4;border:1px solid #ddc6a5;border-radius:24px;overflow:hidden;text-align:center;padding:14px}.hero img{width:100%;max-height:230px;object-fit:contain;border-radius:14px}.hero p{font:italic 18px Georgia;line-height:1.5;margin:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}.stats{background:#fff;border-radius:18px;padding:16px;margin:16px 0;line-height:1.7}.chips{display:flex;gap:7px;overflow:auto;padding:4px 0 12px}.chips button{white-space:nowrap}.active,.primary{background:#895b69;color:white}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:white;border-radius:18px;overflow:hidden;border:1px solid #eaded5;min-width:0}.card img,.placeholder{width:100%;height:125px;object-fit:cover}.placeholder{display:grid;place-items:center;font-size:44px;background:var(--tint,#f2e4df)}.body{padding:12px;overflow-wrap:anywhere}.body strong{display:block}.muted{color:#75656b;font-size:13px}.card button{width:100%;margin-top:8px}.bottom{position:fixed;bottom:0;left:0;right:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#faf5eff5;text-align:center}.bottom button{width:min(100%,528px)}dialog{border:1px solid #ddc6a5;border-radius:22px;width:min(94%,520px);max-height:90dvh;overflow:auto;background:#fffaf5;color:inherit;padding:20px}dialog::backdrop{background:#493b4077}label{display:block;margin:12px 0 4px}input:not([type=checkbox]),select,textarea{width:100%;padding:11px;border:1px solid #d8c5c3;border-radius:10px;background:white;color:inherit;min-width:0}textarea{resize:vertical}.step{display:flex;gap:8px;align-items:center;margin:8px 0}.step input[type=text]{flex:1}.step button{padding:8px}progress{width:100%;accent-color:#895b69}.notice{font-size:13px;color:#75656b}#preview{max-width:100%;max-height:160px;border-radius:12px} [hidden]{display:none!important}@media(max-width:350px){.grid{grid-template-columns:1fr}}
 
 :root{color-scheme:light;--plum:#341347;--purple:#673287;--gold:#e6be76;--cream:#fff6e9;--ink:#392340}
@@ -27,8 +27,23 @@ body:has(#welcome[open]) #mapHelp{visibility:hidden}
 <li><strong>Наметь первый шаг</strong>В разделе «Мои желания» нажми «Открыть», затем «+ Добавить шаг». Например, «Выбрать даты отпуска». Сохрани изменения.</li>
 <li><strong>Отметь исполнение</strong>Открой желание, поставь галочку «Желание исполнилось» и сохрани.</li>
 </ol>
-<form method="dialog"><button>Вернуться к карте</button></form>
-</dialog><dialog id="welcome" aria-labelledby="welcomeTitle">
+<button type="button" hidden id="profileManage">Имя в кабинете Елены</button><form method="dialog"><button>Вернуться к карте</button></form>
+</dialog><style>
+#profileChoice{width:min(92%,430px);border:1px solid #dab679;border-radius:24px;color:#fff4de;background:linear-gradient(155deg,#49205f,#220f35);padding:24px;max-height:90dvh;font:16px/1.5 system-ui}
+#profileChoice::backdrop{background:#1d102e99}
+#profileChoice h2{color:#ffdf98;font:normal 26px/1.15 Georgia;margin:0}
+#profileChoice button{width:100%;margin-top:8px;color:#351442;background:#ffdfac;min-height:44px}
+#profileChoice #profileNo,#profileChoice form button{background:transparent;color:#fff2d5;border:1px solid #dfbc83}
+#profileChoice [hidden],#guide [hidden]{display:none!important}
+</style><dialog id="profileChoice" aria-labelledby="profileTitle">
+<h2 id="profileTitle">Показывать Елене твоё имя?</h2>
+<p>Владелица приложения Елена увидит твоё имя и фамилию из ВК рядом с ID в закрытом списке пользователей. Это поможет ей узнать тебя при обращении за помощью.</p>
+<p>Без имени доступны все те же функции. Для статистики сохраняются ID и время первого и последнего входа. Изменить выбор можно через «?» → «Имя в кабинете Елены».</p>
+<button id="profileYes" type="button">Разрешаю передать имя и фамилию</button>
+<button id="profileNo" type="button">Продолжить без имени</button>
+<form method="dialog"><button>Закрыть без изменений</button></form>
+<div id="profileStatus" role="status"></div></dialog>
+<dialog id="welcome" aria-labelledby="welcomeTitle">
 <style>
 #welcome{width:min(92%,462px);padding:0;max-height:94dvh;border:1px solid #e7be7799;border-radius:26px;color:#fff5d6;background:radial-gradient(ellipse at 50% 14%,#682f7d,transparent 52%),linear-gradient(155deg,#200e36,#391548 70%,#1e102e);box-shadow:0 14px 54px #230f3655;text-align:center}
 #welcome::backdrop{background:#f3e9f6f7;backdrop-filter:blur(9px)}
@@ -176,6 +191,7 @@ $('add').disabled=true;
 document.querySelector('main').inert=true;
 openMap().then(async key=>{
   await startMap(key);
+  if(typeof trackLaunch==='function')void trackLaunch(key).catch(()=>{});
   document.querySelector('main').inert=false;
 }).catch(()=>{
   const error=document.createElement('p');
