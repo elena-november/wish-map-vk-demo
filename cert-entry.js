@@ -10,11 +10,6 @@ async function certificateEntry(key){
   return data
  }
  const date=s=>s.split('-').reverse().join('.');
- function badge(until){
-  if(!until||until<new Date(Date.now()+10800000).toISOString().slice(0,10)||document.getElementById('certBadge'))return;
-  const p=document.createElement('p');p.id='certBadge';p.style.cssText='padding:14px;color:#542461;background:#fff7e6;border:1px solid #ddb978;border-radius:16px';
-  p.textContent='Тестовый сертификат активирован до '+date(until)+'.';document.getElementById('stats').before(p)
- }
  const guide=document.getElementById('guide');
  const open=code=>{
   if(!code||document.getElementById('certificateView'))return;
@@ -29,7 +24,7 @@ async function certificateEntry(key){
    function activated(r){
     el('activate').hidden=true;el('period').textContent='Подарок активирован';
     el('hint').textContent='Срок сертификата до '+date(r.until)+'.';
-    el('status').textContent='Повторная активация недоступна.';badge(r.until)
+    el('status').textContent='Повторная активация недоступна.';accessCard.certificate(r.until)
    }
    try{
     const data=await call('certView',code);
@@ -76,5 +71,5 @@ async function certificateEntry(key){
  entry.hidden=false;
  const check=()=>{const code=parse(location.hash);if(code)open(code)};
  window.addEventListener('hashchange',check);check();
- call('certMine').then(r=>badge(r.until)).catch(()=>{})
+ call('certMine').then(r=>accessCard.certificate(r.until)).catch(()=>{})
 }
